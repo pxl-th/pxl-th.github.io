@@ -125,6 +125,16 @@ nav {
     text-align: center;
 }
 
+/* Drops the split's hairlines - the rule under the header, the one between the
+   columns, and the one that replaces it when the pair stacks. A store page runs
+   the scene straight into its copy; memorial keeps the frame, so this is a
+   modifier rather than a change to .split. Two classes beat the single-class
+   rules it overrides, including the one inside the stacked media query. */
+.split.borderless,
+.split.borderless .split-copy {
+    border: 0;
+}
+
 /* Store layout: viewer beside the product copy. Wider than .post's 42rem,
    which is a measure tuned for prose, but still capped so the two columns
    stay a readable pair on a large monitor. */

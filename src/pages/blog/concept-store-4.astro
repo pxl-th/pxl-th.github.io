@@ -1,0 +1,88 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SplatViewer from '../../components/SplatViewer.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// public/splats/sabi-candles-scene.sog is gitignored like the other splats, so
+// the command that produced it lives here - it is the only record of how the
+// scene was put together. It is the two scans merged into one cloud, which is
+// what lets a single viewer orbit both at once:
+//
+// npx @playcanvas/splat-transform@3.3.0 public/splats/sabi-candles-packaging.sog public/splats/sabi-candles.sog -s 2 -t -20,-14,1 public/splats/sabi-candles-scene.sog --overwrite
+//
+// Actions bind to the input they follow, so -s and -t place the candles only.
+// They are a fraction of the packaging's size and both scans sit near their own
+// origin, so -s 2 brings the candles to a bit under half the box's height and
+// -t stands them to its right, floors level. -t names the point that becomes
+// the origin, so it subtracts: the signs above move the cloud by +20,+14,-1.
+// Both numbers are a first pass and want a look by eye.
+//
+// Neither scan was passed -t on its own way in, so they still sit where the
+// reconstructions left them; sabi-candles-scene.settings.json starts from the
+// camera in sabi-candles-packaging.settings.json, which was posed against the
+// packaging alone and now has a wider scene to frame.
+---
+
+<Layout title="Concept Store">
+    <header>
+        <nav>
+            <a href={`${base}/`}>main</a>
+            <a href={`${base}/blog`}>blog</a>
+        </nav>
+    </header>
+    <div class="split borderless">
+        <SplatViewer
+            name="sabi-candles-scene"
+            title="From Nature To Home"
+            orbitOnly
+            noPan
+            fitFov
+            noControls
+            autoOrbit={-10}
+            autoOrbitDelay={1000}
+            zoomRange={[20, 70]}
+            pitchRange={[-70, 0]}
+        />
+        <div class="split-copy">
+            <h1>Sabi Candles</h1>
+            <p>"From Nature To Home" Collection</p>
+            <p class="product-meta">
+            reconstructed with <a href={`${base}/blog/better-gs-julia`} target="_blank" rel="noopener">GaussianSplatting.jl</a><br>
+            drag to rotate
+            </p>
+
+            <p>
+            product info:
+            </p>
+
+            <p>
+            ⧖ burning time<br>
+            ⊞ amount in box<br>
+            [ height<br>
+            ⊥ weight
+            </p>
+
+            <button class="buy" type="button">buy</button>
+            <p class="buy-note" hidden>
+            this is a *concept*<br>
+            go to the real <a href="https://sabisabisabisabi.com/en/" target="_blank" rel="noopener">store</a>
+            </p>
+
+            <p class="product-back">
+                <a href={`${base}/blog`}>← back</a>
+            </p>
+        </div>
+    </div>
+</Layout>
+
+<script>
+    // The store is a mock-up; the button only owns up to that.
+    const buy = document.querySelector<HTMLButtonElement>('.buy');
+    const note = document.querySelector<HTMLParagraphElement>('.buy-note');
+
+    buy?.addEventListener('click', () => {
+        if (note) note.hidden = false;
+        buy.disabled = true;
+    });
+</script>
