@@ -3,5 +3,5 @@ import { defineConfig } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-    site: 'https://pxl-th.github.io',
+    site: 'https://pxl-th.xyz',
 });

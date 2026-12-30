@@ -1,0 +1,1238 @@
+---
+import Layout from '../layouts/Layout.astro';
+import '@fontsource/gaegu/400.css';
+import '@fontsource/gaegu/700.css';
+
+// Who is invited, and who is inviting.
+const GUEST_NAME = 'Mariia';
+const HOST_NAME = 'Anton';
+
+// Where her answer is saved: a Google Form with one "Paragraph" question.
+// In the form editor: ⋮ → "Get pre-filled link" → type anything in the answer → "Get link",
+// and paste that link here. Leave it empty to not save answers.
+const GOOGLE_FORM_PREFILLED_LINK = 'https://docs.google.com/forms/d/e/1FAIpQLSfR2VCZp8Yhm8JArpaDEjJ7WnnQcY7eyUPuL14V-pDejgX3mg/viewform?usp=pp_url&entry.1782869104=qwer';
+
+// turn the pre-filled link into the address answers are posted to, and the answer field's id
+let formAction = '';
+let formField = '';
+if (GOOGLE_FORM_PREFILLED_LINK) {
+    const url = new URL(GOOGLE_FORM_PREFILLED_LINK);
+    formField = [...url.searchParams.keys()].find((k) => k.startsWith('entry.')) ?? '';
+    formAction = url.origin + url.pathname.replace(/\/viewform$/, '/formResponse');
+    if (!formField || !formAction.endsWith('/formResponse')) {
+        throw new Error('GOOGLE_FORM_PREFILLED_LINK does not look like a Google Forms pre-filled link');
+    }
+}
+---
+
+<Layout title="tea?">
+    <meta slot="head" name="robots" content="noindex" />
+
+    <main class="tea" data-guest={GUEST_NAME} data-form-action={formAction} data-form-field={formField}>
+        <svg id="scene" xmlns="http://www.w3.org/2000/svg" aria-label="a tea table seen from above"></svg>
+
+        <ol class="steps" aria-label="how to make tea">
+            <li data-step="fire">turn on the fire</li>
+            <li data-step="leaves">add tea leaves</li>
+            <li data-step="steep">simmer</li>
+            <li data-step="pour">pour two cups</li>
+            <li data-step="letter">open the letter</li>
+        </ol>
+
+
+        <div class="overlay" id="overlay" hidden>
+            <div class="card" role="dialog" aria-modal="true" aria-labelledby="dear">
+                <section id="ask">
+                    <p class="dear" id="dear">dear {GUEST_NAME},</p>
+                    <p class="label">choose a date</p>
+                    <div class="cal">
+                        <div class="cal-head">
+                            <span id="month"></span>
+                        </div>
+                        <div class="grid" id="grid"></div>
+                    </div>
+
+                    <p class="label">what time?</p>
+                    <div class="chips" id="times">
+                        <button type="button" class="chip" data-time="morning">morning</button>
+                        <button type="button" class="chip" data-time="afternoon">afternoon</button>
+                        <button type="button" class="chip" data-time="evening">evening</button>
+                    </div>
+
+                    <textarea id="extra" rows="2" placeholder="anything else? (optional)"></textarea>
+
+                    <button type="button" class="big" id="confirm" disabled>pick a day first</button>
+                    <p class="sig">— {HOST_NAME} <span class="hanko" aria-hidden="true">茶</span></p>
+                </section>
+
+                <section id="done" hidden>
+                    <div class="letter" id="letter"></div>
+                    <button type="button" class="big" id="send">send</button>
+                    <p class="small center"><button type="button" class="link" id="change">change my answer</button></p>
+                </section>
+
+                <section id="sent" hidden>
+                    <p class="yay">yay! 🌸</p>
+                </section>
+            </div>
+        </div>
+    </main>
+</Layout>
+
+<style is:global>
+    body:has(main.tea) {
+        overflow: hidden;
+        background: #fbf6ea;
+    }
+
+    .tea {
+        position: fixed;
+        inset: 0;
+        font-family: 'Gaegu', 'Comic Sans MS', cursive;
+        color: #3a2f28;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+    }
+
+    .tea #scene {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    .tea .grab { cursor: grab; }
+    .tea .grabbing, .tea .grabbing * { cursor: grabbing; }
+    .tea .press { cursor: pointer; }
+
+    .tea .steps {
+        position: absolute;
+        top: 0.6rem;
+        left: 0.8rem;
+        margin: 0;
+        padding: 0.4rem 0.9rem 0.4rem 2rem;
+        font-size: clamp(1rem, 2.4vmin, 1.35rem);
+        line-height: 1.25;
+        background: #fffdf5d9;
+        border: 2.5px solid #3a2f28;
+        border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+        pointer-events: none;
+    }
+
+    .tea .steps li.done {
+        text-decoration: line-through wavy #e0533f 2px;
+        opacity: 0.6;
+    }
+
+    /* ---------- the invitation card ---------- */
+
+    .tea .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        padding: 1rem;
+        background: #3a2f2855;
+        overflow-y: auto;
+        touch-action: auto;
+        animation: tea-fade 0.4s ease-out;
+    }
+
+    .tea .overlay[hidden] { display: none; }
+
+    .tea .card {
+        position: relative;
+        margin: auto;
+        width: min(30rem, 100%);
+        padding: 1.2rem 1.5rem 1rem;
+        font-size: 1.25rem;
+        line-height: 1.3;
+        background:
+            repeating-linear-gradient(transparent 0 1.85rem, #9cc3e033 1.85rem 1.95rem),
+            #fffcf1;
+        border: 3px solid #3a2f28;
+        border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+        box-shadow: 6px 8px 0 #3a2f2833;
+        transform: rotate(-0.6deg);
+        animation: tea-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+        user-select: text;
+        -webkit-user-select: text;
+    }
+
+    .tea .card p { margin: 0.45rem 0; }
+    .tea .card .dear { font-size: 1.6rem; font-weight: 700; color: #c2452f; }
+    .tea .card .label { font-weight: 700; margin-top: 0.9rem; color: #2f6f8f; }
+    .tea .card .small { font-size: 1rem; opacity: 0.8; }
+    .tea .card .sig { text-align: right; font-size: 1.4rem; font-weight: 700; color: #c2452f; }
+    .tea .card .hanko {
+        display: inline-grid;
+        place-items: center;
+        width: 1.6rem;
+        height: 1.6rem;
+        margin-left: 0.3rem;
+        font-family: serif;
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1;
+        vertical-align: middle;
+        color: #fffcf1;
+        background: #c8402e;
+        border-radius: 3px 5px 4px 3px;
+        transform: rotate(-4deg);
+    }
+    .tea .card .center { text-align: center; }
+    .tea .card .yay { margin: 1.5rem 0; font-size: 3.2rem; font-weight: 700; text-align: center; color: #c2452f; transform: rotate(-3deg); }
+    .tea .card .letter { font-size: 1.55rem; line-height: 1.95rem; padding: 0.4rem 0.2rem 0.6rem; white-space: pre-wrap; }
+    .tea .card .letter p { margin: 0 0 1.95rem; }
+    .tea .card .letter p:last-child { margin: 0; text-align: right; font-weight: 700; color: #c2452f; }
+
+    .tea .card button, .tea .card textarea, .tea .card a.big {
+        font: inherit;
+        color: inherit;
+    }
+
+    .tea .cal-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        font-weight: 700;
+    }
+
+    .tea .grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        text-align: center;
+        gap: 0.1rem;
+    }
+
+    .tea .grid .wd { font-size: 1rem; opacity: 0.6; }
+
+    .tea .grid .day {
+        position: relative;
+        height: 2.1rem;
+        background: none;
+        border: none;
+        font-size: 1.25rem;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .tea .grid .day:hover:not(:disabled) { color: #c2452f; }
+    .tea .grid .day:disabled { opacity: 0.25; text-decoration: line-through; cursor: default; }
+    .tea .grid .day.sel { font-weight: 700; color: #c2452f; }
+
+    .tea .grid .day svg {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2.6rem;
+        height: 2.4rem;
+        transform: translate(-50%, -50%);
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    .tea .grid .day svg path {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation: tea-draw 0.45s ease-out forwards;
+    }
+
+    .tea .chips { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .tea .chip, .tea .big {
+        background: #fffdf5;
+        border: 2.5px solid #3a2f28;
+        border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+        padding: 0.15rem 0.9rem;
+        cursor: pointer;
+        transition: transform 0.1s;
+    }
+
+    .tea .chip:hover, .tea .big:hover:not(:disabled) { transform: rotate(-2deg) scale(1.04); }
+    .tea .chip.sel { background: #ffd66b; font-weight: 700; }
+
+    .tea textarea {
+        display: block;
+        width: 100%;
+        margin-top: 0.9rem;
+        padding: 0.3rem 0.6rem;
+        background: #fffdf5;
+        border: 2px dashed #3a2f2888;
+        border-radius: 10px;
+        resize: vertical;
+    }
+
+    .tea .big {
+        display: block;
+        width: 100%;
+        margin-top: 0.9rem;
+        padding: 0.35rem 1rem;
+        font-size: 1.45rem;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+        background: #f6a493;
+    }
+
+    .tea .big:disabled { background: #eee6d8; opacity: 0.7; cursor: default; }
+
+    .tea .link {
+        background: none;
+        border: none;
+        padding: 0;
+        text-decoration: underline wavy;
+        cursor: pointer;
+    }
+
+    /* ---------- scene animation bits ---------- */
+
+    .tea .steam path {
+        animation: tea-steam 2.6s ease-in-out infinite;
+    }
+    .tea .steam path:nth-child(2) { animation-delay: -0.9s; }
+    .tea .steam path:nth-child(3) { animation-delay: -1.7s; }
+
+    .tea .note-wiggle { animation: tea-wiggle 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+    @keyframes tea-steam {
+        0% { opacity: 0; transform: translate(0, 10px); }
+        30% { opacity: 0.85; }
+        100% { opacity: 0; transform: translate(6px, -38px); }
+    }
+    @keyframes tea-wiggle {
+        0%, 100% { transform: rotate(-4deg) scale(1); }
+        50% { transform: rotate(4deg) scale(1.06); }
+    }
+    @keyframes tea-draw { to { stroke-dashoffset: 0; } }
+    @keyframes tea-fade { from { opacity: 0; } }
+    @keyframes tea-pop { from { transform: scale(0.6) rotate(-6deg); opacity: 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tea .steam path, .tea .note-wiggle, .tea .card { animation: none; }
+    }
+</style>
+
+<script>
+    const NS = 'http://www.w3.org/2000/svg';
+    const TAU = Math.PI * 2;
+
+    // ------------------------------------------------------------------
+    // crayon drawing kit: seeded randomness, wobbly loops, hatched fills
+    // ------------------------------------------------------------------
+
+    function rand(seed) {
+        let s = seed >>> 0 || 1;
+        return () => {
+            s = (s + 0x6d2b79f5) >>> 0;
+            let t = s;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    const fx = (n) => Math.round(n * 10) / 10;
+
+    function curve(pts, closed = false) {
+        const n = pts.length;
+        let d = `M${fx(pts[0][0])} ${fx(pts[0][1])}`;
+        const last = closed ? n : n - 1;
+        for (let i = 0; i < last; i++) {
+            const p0 = pts[closed ? (i - 1 + n) % n : Math.max(i - 1, 0)];
+            const p1 = pts[i];
+            const p2 = pts[closed ? (i + 1) % n : i + 1];
+            const p3 = pts[closed ? (i + 2) % n : Math.min(i + 2, n - 1)];
+            d += `C${fx(p1[0] + (p2[0] - p0[0]) / 6)} ${fx(p1[1] + (p2[1] - p0[1]) / 6)} ` +
+                `${fx(p2[0] - (p3[0] - p1[0]) / 6)} ${fx(p2[1] - (p3[1] - p1[1]) / 6)} ${fx(p2[0])} ${fx(p2[1])}`;
+        }
+        return closed ? d + 'Z' : d;
+    }
+
+    // a hand-drawn ellipse that overshoots where it closes, like a kid's circle
+    function loop(r, cx, cy, rx, ry, o = {}) {
+        const over = o.over ?? 0.1 + r() * 0.12;
+        const wob = o.wob ?? 0.03;
+        const a0 = o.start ?? r() * TAU;
+        const ph1 = r() * TAU, ph2 = r() * TAU;
+        const a1 = wob * (0.5 + r()), a2 = wob * 0.6 * r();
+        const drift = (r() - 0.5) * 0.07;
+        const N = Math.round(Math.max(10, (rx + ry) / 7) * (1 + over));
+        const pts = [];
+        for (let i = 0; i <= N; i++) {
+            const t = (i / N) * TAU * (1 + over);
+            const a = a0 + t;
+            const k = 1 + a1 * Math.sin(a + ph1) + a2 * Math.sin(2 * a + ph2) + drift * (t / TAU) + (r() - 0.5) * 0.01;
+            pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+        }
+        return curve(pts);
+    }
+
+    // an open stroke through points, with a little jitter
+    function line(r, pts, j = 1.5) {
+        return curve(pts.map(([x, y]) => [x + (r() - 0.5) * j * 2, y + (r() - 0.5) * j * 2]));
+    }
+
+    function ellipsePoly(cx, cy, rx, ry, n = 36) {
+        return Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * TAU) * rx, cy + Math.sin((i / n) * TAU) * ry]);
+    }
+
+    function roundRectPoly(x, y, w, h, rad) {
+        const pts = [];
+        const corners = [[x + w - rad, y + rad, -0.25], [x + w - rad, y + h - rad, 0], [x + rad, y + h - rad, 0.25], [x + rad, y + rad, 0.5]];
+        for (const [cx, cy, a] of corners) {
+            for (let i = 0; i <= 6; i++) {
+                const t = (a + (i / 6) * 0.25) * TAU;
+                pts.push([cx + Math.cos(t) * rad, cy + Math.sin(t) * rad]);
+            }
+        }
+        // break long straight edges into short steps so smoothed outlines don't overshoot the corners
+        const out = [];
+        for (let i = 0; i < pts.length; i++) {
+            const a = pts[i], b = pts[(i + 1) % pts.length];
+            const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 40));
+            for (let k = 0; k < n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+        }
+        return out;
+    }
+
+    // zig-zag crayon scribble that colours in a polygon
+    function hatch(r, poly, o) {
+        const ang = o.angle + (r() - 0.5) * 0.08;
+        const sp = o.spacing ?? 7;
+        const ov = o.over ?? 2;
+        const ca = Math.cos(-ang), sa = Math.sin(-ang);
+        const rp = poly.map(([x, y]) => [x * ca - y * sa, x * sa + y * ca]);
+        let minY = Infinity, maxY = -Infinity;
+        for (const p of rp) { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
+        const pts = [];
+        let dir = 1;
+        for (let y = minY + sp * 0.4; y < maxY; y += sp * (0.85 + r() * 0.3)) {
+            const xs = [];
+            for (let i = 0; i < rp.length; i++) {
+                const a = rp[i], b = rp[(i + 1) % rp.length];
+                if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) xs.push(a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
+            }
+            if (xs.length < 2) continue;
+            const x0 = Math.min(...xs) + (r() * 2 - 1) * ov;
+            const x1 = Math.max(...xs) + (r() * 2 - 1) * ov;
+            if (x1 <= x0) continue;
+            const ya = y + (r() - 0.5) * 2, yb = y + (r() - 0.5) * 2;
+            if (dir > 0) pts.push([x0, ya], [x1, yb]); else pts.push([x1, yb], [x0, ya]);
+            dir = -dir;
+        }
+        if (!pts.length) return 'M0 0';
+        const cb = Math.cos(ang), sb = Math.sin(ang);
+        return 'M' + pts.map(([x, y]) => `${fx(x * cb - y * sb)} ${fx(x * sb + y * cb)}`).join('L');
+    }
+
+    // Every crayon path keeps three slightly different versions of itself and
+    // flips between them a few times a second: the "line boil" of hand animation.
+    const boilers = new Set();
+    let seedCounter = 1;
+    let boilFrame = 0;
+
+    function el(tag, attrs = {}, parent) {
+        const e = document.createElementNS(NS, tag);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        if (parent) parent.appendChild(e);
+        return e;
+    }
+
+    function g(parent, attrs = {}) { return el('g', attrs, parent); }
+
+    function sketch(parent, gen, attrs) {
+        const s = seedCounter++;
+        const variants = [0, 1, 2].map((v) => gen(rand(s * 7919 + v * 104729)));
+        const p = el('path', { ...attrs, d: variants[boilFrame] }, parent);
+        boilers.add({ p, variants });
+        return p;
+    }
+
+    const ink = (color, w = 5, op = 1) => ({
+        fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: op,
+    });
+
+    function outline(parent, cx, cy, rx, ry, color, w = 5, o = {}) {
+        return sketch(parent, (r) => loop(r, cx, cy, rx, ry, o), ink(color, w, o.op ?? 1));
+    }
+
+    function colour(parent, poly, color, o = {}) {
+        const angle = o.angle ?? -0.75 + Math.random() * 0.5;
+        const sp = o.spacing ?? 7;
+        const op = o.op ?? 0.85;
+        const paths = [sketch(parent, (r) => hatch(r, poly, { ...o, angle }), ink(color, sp * 1.35, op))];
+        if (o.cross) paths.push(sketch(parent, (r) => hatch(r, poly, { ...o, angle: angle + 1.25 }), ink(color, sp * 1.15, op * 0.55)));
+        return paths;
+    }
+
+    function text(parent, x, y, str, attrs = {}) {
+        const t = el('text', {
+            x, y, 'text-anchor': 'middle', 'font-family': 'Gaegu, cursive', 'font-weight': 700, 'font-size': 30, fill: '#3a2f28', ...attrs,
+        }, parent);
+        t.textContent = str;
+        return t;
+    }
+
+    function leafShape(parent, x, y, len, rot, color) {
+        const lg = g(parent, { transform: `translate(${fx(x)} ${fx(y)}) rotate(${fx(rot)})` });
+        const w = len * 0.26;
+        sketch(lg, (r) => curve([[len / 2, 0], [len * 0.1, -w], [-len / 2, (r() - 0.5) * 2], [len * 0.1, w]].map(([a, b]) => [a + (r() - 0.5) * 1.5, b + (r() - 0.5) * 1.5]), true), {
+            fill: color, stroke: '#2f4d1f', 'stroke-width': 2.2, 'stroke-linejoin': 'round',
+        });
+        sketch(lg, (r) => line(r, [[-len * 0.45, 0], [len * 0.35, (r() - 0.5) * 2]], 0.6), ink('#2f4d1f', 1.6, 0.8));
+        return lg;
+    }
+
+    function steam(parent, x, y, spread = 30, color = '#8a8f98') {
+        const sg = g(parent, { class: 'steam', opacity: 0 });
+        for (let i = 0; i < 3; i++) {
+            const ox = x + (i - 1) * spread;
+            sketch(sg, (r) => line(r, [[ox, y], [ox + 10, y - 18], [ox - 8, y - 36], [ox + 6, y - 54]], 2), ink(color, 4, 0.75));
+        }
+        return sg;
+    }
+
+    // ------------------------------------------------------------------
+    // palette and layout
+    // ------------------------------------------------------------------
+
+    const C = {
+        ink: '#3a2f28',
+        wood: '#c98b4e', woodDark: '#8a5a2e',
+        mat: '#a9c28f', matLine: '#6f8f5a',
+        glass: '#bfe0f2', glassLine: '#4b6a80',
+        water: [170, 214, 238],
+        bamboo: '#a8763f',
+        cup: '#fffaf0', cupLine: '#3a5d8f',
+        saucer: '#f1e4cf',
+        dish: '#cfe3c8', dishLine: '#5f8a5a',
+        leaf: ['#5a8a34', '#4c7a2d', '#6f9e3f'],
+        flame: '#f08a24', flameCore: '#ffd23f',
+        knob: '#d9473b',
+        steel: '#5c5c66',
+    };
+
+    const LAYOUTS = {
+        wide: {
+            w: 1200, h: 800,
+            table: [30, 30, 1140, 740],
+            mat: [70, 200, 1060, 470],
+            dish: [210, 240],
+            frog: [1020, 330],
+            kettle: [640, 330],
+            cups: [[330, 620], [950, 620]],
+            note: [-1, 0],
+        },
+        tall: {
+            w: 800, h: 1200,
+            table: [25, 25, 750, 1150],
+            mat: [200, 140, 400, 960],
+            dish: [190, 250],
+            frog: [640, 190],
+            kettle: [460, 520],
+            cups: [[210, 920], [590, 980]],
+            note: [-1, 0],
+        },
+    };
+
+    const R = 112; // kettle radius
+    const SPOUT = 58;
+    const CUP = 60;
+
+    // ------------------------------------------------------------------
+    // build the scene
+    // ------------------------------------------------------------------
+
+    const main = document.querySelector('main.tea');
+    const svg = document.getElementById('scene');
+    const guest = main.dataset.guest;
+
+
+    let L = innerWidth >= innerHeight ? LAYOUTS.wide : LAYOUTS.tall;
+
+    // crayon grain: a speckle mask, so strokes show the paper through them
+    const defs = el('defs', {}, svg);
+    const grain = document.createElement('canvas');
+    grain.width = grain.height = 220;
+    {
+        const ctx = grain.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, 220, 220);
+        const r = rand(42);
+        for (let i = 0; i < 2600; i++) {
+            ctx.fillStyle = `rgba(0,0,0,${0.35 + r() * 0.6})`;
+            const x = r() * 220, y = r() * 220, len = 1 + r() * 4;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(-0.6 + (r() - 0.5) * 0.6);
+            ctx.fillRect(0, 0, len, 0.8 + r() * 1.2);
+            ctx.restore();
+        }
+    }
+    const pattern = el('pattern', { id: 'grain', width: 220, height: 220, patternUnits: 'userSpaceOnUse' }, defs);
+    el('image', { href: grain.toDataURL(), width: 220, height: 220 }, pattern);
+    const mask = el('mask', { id: 'crayon', maskUnits: 'userSpaceOnUse', x: -200, y: -200, width: 1600, height: 1600 }, defs);
+    const maskRect = el('rect', { x: -200, y: -200, width: 1600, height: 1600, fill: 'url(#grain)' }, mask);
+
+    // only the table and mat get the grainy crayon texture; everything on top stays crisp
+    const inkLayer = g(svg);
+    const tableG = g(inkLayer, { mask: 'url(#crayon)' });
+    const stoveG = g(inkLayer);
+    const dishG = g(inkLayer);
+    const noteG = g(inkLayer, { opacity: 0 });
+    const cupsG = g(inkLayer);
+    const streamG = g(inkLayer);
+    const kettleG = g(inkLayer);
+    const pinchG = g(inkLayer);
+
+    // -- table + mat (depends on layout, rebuilt on rotate)
+    function buildTable() {
+        tableG.replaceChildren();
+        const [x, y, w, h] = L.table;
+        const poly = roundRectPoly(x, y, w, h, 40);
+        colour(tableG, poly, C.wood, { spacing: 10, angle: L === LAYOUTS.wide ? -0.15 : 1.42, op: 0.8, over: 4 });
+        const r = rand(7);
+        const horiz = w > h;
+        for (let i = 0; i < 7; i++) {
+            const t = (i + 0.5 + (r() - 0.5) * 0.5) / 7;
+            const pts = [];
+            for (let k = 0; k <= 8; k++) {
+                const u = k / 8;
+                const a = horiz ? [x + 20 + u * (w - 40), y + t * h + Math.sin(u * 5 + i) * 10] : [x + t * w + Math.sin(u * 5 + i) * 10, y + 20 + u * (h - 40)];
+                pts.push(a);
+            }
+            sketch(tableG, (rr) => line(rr, pts, 2), ink(C.woodDark, 3, 0.55));
+        }
+        // a knot in the wood
+        const kx = horiz ? x + w * 0.82 : x + w * 0.84, ky = horiz ? y + h * 0.13 : y + h * 0.07;
+        outline(tableG, kx, ky, 26, 12, C.woodDark, 3, { op: 0.6 });
+        outline(tableG, kx, ky, 14, 6, C.woodDark, 3, { op: 0.6 });
+        sketch(tableG, (rr) => curve(roundRectPoly(x, y, w, h, 40).map(([a, b]) => [a + (rr() - 0.5) * 3, b + (rr() - 0.5) * 3]), true), ink(C.woodDark, 6));
+
+        // a bamboo tea mat under everything
+        const [mx, my, mw, mh] = L.mat;
+        colour(tableG, roundRectPoly(mx, my, mw, mh, 14), C.mat, { spacing: 8, angle: horiz ? 1.55 : 0.02, op: 0.85 });
+        const slats = horiz ? Math.round(mw / 34) : Math.round(mh / 34);
+        for (let i = 1; i < slats; i++) {
+            const t = i / slats;
+            const pts = horiz ? [[mx + t * mw, my + 6], [mx + t * mw, my + mh - 6]] : [[mx + 6, my + t * mh], [mx + mw - 6, my + t * mh]];
+            sketch(tableG, (rr) => line(rr, pts, 1.5), ink(C.matLine, 2.5, 0.7));
+        }
+        sketch(tableG, (rr) => curve(roundRectPoly(mx, my, mw, mh, 14).map(([a, b]) => [a + (rr() - 0.5) * 2, b + (rr() - 0.5) * 2]), true), ink(C.matLine, 4));
+    }
+
+    // -- stove under the kettle, with a fire knob
+    const knobPos = () => {
+        const a = -0.9;
+        return [L.kettle[0] + Math.cos(a) * 192, L.kettle[1] + Math.sin(a) * 192];
+    };
+    const stoveRing = g(stoveG);
+    const flamesG = g(stoveG, { opacity: 0 });
+    const knobG = g(stoveG, { class: 'press' });
+    const knobDial = g(knobG);
+    {
+        colour(stoveRing, ellipsePoly(0, 0, 150, 150), '#4a4a52', { spacing: 9, op: 0.35 });
+        outline(stoveRing, 0, 0, 150, 150, C.steel, 6);
+        outline(stoveRing, 0, 0, 132, 132, C.steel, 3, { op: 0.7 });
+        for (const a of [0.5, 2.6, 4.7]) {
+            sketch(stoveRing, (r) => line(r, [[Math.cos(a) * 112, Math.sin(a) * 112], [Math.cos(a) * 148, Math.sin(a) * 148]], 1), ink('#2e2e33', 10));
+        }
+        for (let i = 0; i < 11; i++) {
+            const a = (i / 11) * TAU + 0.2;
+            const fg = g(flamesG, { transform: `rotate(${fx((a * 180) / Math.PI)}) translate(128 0)` });
+            sketch(fg, (r) => curve([[-6, 0], [6, -11 - r() * 3], [26 + r() * 6, (r() - 0.5) * 6], [6, 11 + r() * 3]], true), {
+                fill: C.flame, stroke: '#c9561b', 'stroke-width': 2.5, 'stroke-linejoin': 'round',
+            });
+            sketch(fg, (r) => curve([[0, 0], [6, -5], [15 + r() * 4, (r() - 0.5) * 3], [6, 5]], true), { fill: C.flameCore, stroke: 'none' });
+        }
+
+        el('circle', { r: 46, fill: 'transparent' }, knobG);
+        colour(knobG, ellipsePoly(0, 0, 26, 26), C.knob, { spacing: 5, op: 0.9 });
+        outline(knobG, 0, 0, 26, 26, C.ink, 4);
+        sketch(knobDial, (r) => line(r, [[0, 2], [0, -20]], 0.8), ink(C.ink, 6));
+        text(knobG, 0, 58, 'fire!', { 'font-size': 34, fill: '#b8401f' });
+    }
+
+    // -- tea leaves dish
+    const dishLeaves = [];
+    {
+        const dr = 88;
+        colour(dishG, ellipsePoly(9, 11, dr, dr), '#5b3a1e', { spacing: 9, op: 0.3 });
+        colour(dishG, ellipsePoly(0, 0, dr, dr), C.dish, { spacing: 6, op: 0.95, cross: true });
+        outline(dishG, 0, 0, dr, dr, C.dishLine, 5);
+        outline(dishG, 0, 0, dr - 18, dr - 18, C.dishLine, 2.5, { op: 0.7 });
+        const r = rand(99);
+        const leavesG = g(dishG);
+        for (let i = 0; i < 16; i++) {
+            const a = r() * TAU, d = Math.sqrt(r()) * 52;
+            dishLeaves.push(leafShape(leavesG, Math.cos(a) * d, Math.sin(a) * d, 22 + r() * 10, r() * 360, C.leaf[i % 3]));
+        }
+        el('circle', { r: dr + 10, fill: 'transparent', class: 'grab' }, dishG);
+        text(dishG, 0, dr + 40, 'tea leaves', { 'font-size': 34, fill: '#3f6a2a' });
+    }
+
+    // -- the cups: handle-less yunomi on wooden coasters, one for me, one for you
+    const GLAZE = [
+        { outer: '#6f8798', line: '#3f5566', inner: '#eef0ea' }, // ash-blue glaze
+        { outer: '#d8c3a0', line: '#8a6a45', inner: '#f7f1e4' }, // creamy shino glaze
+    ];
+    const cups = [0, 1].map((i) => {
+        const gl = GLAZE[i];
+        const cg = g(cupsG);
+        // chataku: a round wooden coaster
+        colour(cg, ellipsePoly(10, 12, 86, 86), '#3a2414', { spacing: 9, op: 0.3 });
+        colour(cg, ellipsePoly(0, 0, 84, 84), '#a06a3a', { spacing: 6, op: 0.95 });
+        outline(cg, 0, 0, 84, 84, '#5e3a1c', 4);
+        outline(cg, 0, 0, 74, 74, '#5e3a1c', 2, { op: 0.5 });
+        for (const k of [-1, 1]) sketch(cg, (r) => line(r, [[-58, k * 40], [0, k * 46], [58, k * 40]], 1), ink('#6e4522', 2, 0.45));
+        // the cup: glazed outside, pale inside
+        colour(cg, ellipsePoly(4, 5, CUP, CUP), '#3a2414', { spacing: 8, op: 0.25 });
+        colour(cg, ellipsePoly(0, 0, CUP, CUP), gl.outer, { spacing: 5, op: 1, cross: true });
+        colour(cg, ellipsePoly(0, 0, CUP - 10, CUP - 10), gl.inner, { spacing: 5, op: 1, cross: true });
+        outline(cg, 0, 0, CUP, CUP, gl.line, 4.5);
+        outline(cg, 0, 0, CUP - 10, CUP - 10, gl.line, 2.5, { op: 0.8 });
+        if (i === 0) {
+            // drips of a lighter glaze on the rim
+            for (const a of [0.6, 2.2, 4.1]) {
+                sketch(cg, (r) => line(r, [[Math.cos(a) * (CUP - 3), Math.sin(a) * (CUP - 3)], [Math.cos(a + 0.12) * (CUP - 7), Math.sin(a + 0.12) * (CUP - 7)]], 0.5), ink('#b9cad4', 4));
+            }
+        } else {
+            // a little red plum blossom on the rim
+            const bx = Math.cos(-0.8) * (CUP - 5), by = Math.sin(-0.8) * (CUP - 5);
+            for (let k = 0; k < 5; k++) {
+                const a = (k / 5) * TAU;
+                colour(cg, ellipsePoly(bx + Math.cos(a) * 4.5, by + Math.sin(a) * 4.5, 3.6, 3.6), '#c8402e', { spacing: 2, op: 1 });
+            }
+            outline(cg, bx, by, 1.6, 1.6, '#e8b93a', 2.2);
+        }
+        const fill = g(cg, { transform: 'scale(0)' });
+        const teaPaths = colour(fill, ellipsePoly(0, 0, CUP - 13, CUP - 13), '#c98a3a', { spacing: 5, op: 0.95, cross: true });
+        const rimPath = outline(fill, 0, 0, CUP - 13, CUP - 13, '#7a4a1c', 2.5, { op: 0.7 });
+        const sm = steam(cg, 0, -30, 18, '#9a8f86');
+        text(cg, 0, 124, i === 0 ? 'mine' : 'yours', { 'font-size': 38, fill: i === 0 ? '#3f5566' : '#c2452f' });
+        if (i === 1) sketch(cg, (r) => loop(r, 0, 114, 58, 26, { wob: 0.06 }), ink('#c2452f', 2.5, 0.7));
+        return { g: cg, fill, teaPaths, rimPath, steam: sm, level: 0, color: null };
+    });
+
+    // -- the note hiding under "your" cup
+    {
+        const ng = g(noteG, { class: 'note-wiggle press' });
+        colour(ng, roundRectPoly(-62, -40, 124, 80, 6), '#fff6d8', { spacing: 5, op: 1, cross: true });
+        sketch(ng, (r) => curve(roundRectPoly(-62, -40, 124, 80, 6).map(([a, b]) => [a + (r() - 0.5) * 2, b + (r() - 0.5) * 2]), true), ink(C.ink, 3.5));
+        sketch(ng, (r) => line(r, [[-62, -40], [0, 4], [62, -40]], 1), ink(C.ink, 3, 0.8));
+        text(ng, 0, 72, 'for you', { 'font-size': 30, fill: '#c2452f' });
+    }
+
+    // -- the tea pet: a little clay frog that gets the leftover tea poured over it
+    const FROG_DRY = [128, 138, 78], FROG_WET = [66, 76, 38];
+    const frog = { x: 0, y: 0, wet: 0, pouredFor: 0, clay: [] };
+    {
+        const fg = el('g', {});
+        inkLayer.insertBefore(fg, cupsG);
+        frog.g = fg;
+        frog.puddle = g(fg, { opacity: 0 });
+        colour(frog.puddle, ellipsePoly(0, 6, 80, 72), '#b77a35', { spacing: 7, op: 0.55 });
+        outline(frog.puddle, 0, 6, 80, 72, '#8a5a2e', 2.5, { op: 0.6 });
+        colour(fg, ellipsePoly(8, 14, 54, 52), '#3a2414', { spacing: 9, op: 0.28 });
+
+        const line_ = '#3d4721';
+        const clay = (poly, o = {}) => frog.clay.push(...colour(fg, poly, `rgb(${FROG_DRY.join(',')})`, { spacing: 5, op: 0.95, ...o }));
+        for (const sd of [-1, 1]) {
+            // folded back legs, with toes
+            clay(ellipsePoly(sd * 38, 22, 20, 28));
+            outline(fg, sd * 38, 22, 20, 28, line_, 3.5);
+            for (const t of [-1, 0, 1]) sketch(fg, (r) => line(r, [[sd * (40 + t * 7), 46], [sd * (44 + t * 11), 58]], 0.8), ink(line_, 3.5));
+            // front feet
+            clay(ellipsePoly(sd * 36, -20, 13, 10));
+            outline(fg, sd * 36, -20, 13, 10, line_, 3);
+        }
+        clay(ellipsePoly(0, 6, 44, 42), { cross: true });
+        outline(fg, 0, 6, 44, 42, line_, 4.5);
+        clay(ellipsePoly(0, -26, 34, 26));
+        outline(fg, 0, -26, 34, 26, line_, 4);
+        // spots on the back
+        for (const [x, y, rr] of [[-14, 10, 7], [13, 20, 6], [6, -2, 5], [-4, 28, 4.5]]) {
+            colour(fg, ellipsePoly(x, y, rr, rr * 0.85), '#4d5a2a', { spacing: 3, op: 0.9 });
+        }
+        // eyes
+        for (const sd of [-1, 1]) {
+            clay(ellipsePoly(sd * 18, -36, 12, 12));
+            outline(fg, sd * 18, -36, 12, 12, line_, 3.5);
+            colour(fg, ellipsePoly(sd * 18, -38, 5.5, 5.5), '#1f2414', { spacing: 2.5, op: 1 });
+            outline(fg, sd * 18 - 2, -40, 1.6, 1.6, '#ffffff', 2.2);
+        }
+        // a smile, and the lucky coin in its mouth
+        sketch(fg, (r) => line(r, [[-22, -42], [0, -51], [22, -42]], 0.8), ink(line_, 3));
+        colour(fg, ellipsePoly(0, -56, 10, 9), '#e3b341', { spacing: 3, op: 1 });
+        outline(fg, 0, -56, 10, 9, '#9a6d12', 3);
+        sketch(fg, (r) => curve([[-3, -59], [3, -59], [3, -53], [-3, -53]].map(([a, b]) => [a + (r() - 0.5), b + (r() - 0.5)]), true), ink('#9a6d12', 2));
+        // the clay shines when it's wet
+        frog.shine = g(fg, { opacity: 0 });
+        sketch(frog.shine, (r) => line(r, [[-26, -2], [-30, 12], [-24, 28]], 1), ink('#ffffff', 5, 0.85));
+        sketch(frog.shine, (r) => line(r, [[-20, -38], [-12, -46]], 0.6), ink('#ffffff', 4, 0.85));
+        frog.ribbit = text(fg, 70, -58, 'ribbit!', { 'font-size': 30, fill: '#3f6a2a', opacity: 0, transform: 'rotate(8 70 -58)' });
+        text(fg, 0, 94, 'tea frog', { 'font-size': 32, fill: '#5f6b2e' });
+    }
+
+    // -- the kettle: a round glass pot, so we can watch the tea steep
+    const kettle = {
+        x: 0, y: 0, rot: 0, lift: 0, dragging: false,
+        water: 1, // fraction left
+    };
+    const kShadow = g(kettleG);
+    const kBody = g(kettleG, { class: 'grab' });
+    const kSteam = steam(kettleG, -10, -40, 34);
+    let waterPaths, waterRim;
+    const kWater = g(kBody);
+    const kLeaves = g(kBody);
+    const kBubbles = g(kBody, { opacity: 0 });
+    {
+        colour(kShadow, ellipsePoly(0, 0, R + 4, R + 4), '#3a2414', { spacing: 10, op: 0.28 });
+        // side handle, at a right angle to the spout, like a kyusu
+        const hp = [[-12, -R + 8], [-10, -R - 64], [-6, -R - 70], [6, -R - 70], [10, -R - 64], [12, -R + 8]];
+        colour(kBody, hp, C.bamboo, { spacing: 5, op: 1, angle: 0.1 });
+        sketch(kBody, (r) => curve(hp.map(([a, b]) => [a + (r() - 0.5) * 1.5, b + (r() - 0.5) * 1.5]), true), ink('#6b4520', 3.5));
+        sketch(kBody, (r) => line(r, [[-2, -R - 4], [-1, -R - 60]], 1), ink('#6b4520', 1.8, 0.6));
+        sketch(kBody, (r) => line(r, [[-11, -R - 20], [11, -R - 20]], 0.8), ink('#6b4520', 3));
+        // spout
+        const sp = [[-R + 10, -26], [-R - SPOUT + 6, -10], [-R - SPOUT, 0], [-R - SPOUT + 6, 10], [-R + 10, 26]];
+        colour(kBody, sp, C.glass, { spacing: 5, op: 0.7 });
+        sketch(kBody, (r) => line(r, sp, 1), ink(C.glassLine, 4.5));
+        // body
+        colour(kBody, ellipsePoly(0, 0, R, R), C.glass, { spacing: 7, op: 0.55 });
+        kBody.appendChild(kWater);
+        waterPaths = colour(kWater, ellipsePoly(0, 0, R - 18, R - 18), 'rgb(170,214,238)', { spacing: 6, op: 0.85, cross: true });
+        waterRim = outline(kWater, 0, 0, R - 18, R - 18, '#6fa6c4', 2.5, { op: 0.8 });
+        kBody.appendChild(kLeaves);
+        kBody.appendChild(kBubbles);
+        for (let i = 0; i < 9; i++) {
+            const a = i * 2.4, d = 20 + ((i * 37) % 60);
+            outline(kBubbles, Math.cos(a) * d, Math.sin(a) * d, 5 + (i % 3) * 2, 5 + (i % 3) * 2, '#ffffff', 2.5);
+        }
+        outline(kBody, 0, 0, R, R, C.glassLine, 5.5);
+        outline(kBody, 0, 0, R - 10, R - 10, C.glassLine, 2.5, { op: 0.6 });
+        // shine
+        sketch(kBody, (r) => line(r, [[-R * 0.62, -R * 0.35], [-R * 0.5, -R * 0.55], [-R * 0.3, -R * 0.68]], 1), ink('#ffffff', 7, 0.9));
+    }
+
+    // ------------------------------------------------------------------
+    // layout
+    // ------------------------------------------------------------------
+
+    function place() {
+        svg.setAttribute('viewBox', `0 0 ${L.w} ${L.h}`);
+        buildTable();
+        stoveG.setAttribute('transform', `translate(${L.kettle[0]} ${L.kettle[1]})`);
+        const [kx, ky] = knobPos();
+        knobG.setAttribute('transform', `translate(${fx(kx - L.kettle[0])} ${fx(ky - L.kettle[1])})`);
+        dishG.setAttribute('transform', `translate(${L.dish[0]} ${L.dish[1]})`);
+        frog.x = L.frog[0];
+        frog.y = L.frog[1];
+        frog.g.setAttribute('transform', `translate(${frog.x} ${frog.y})`);
+        cups.forEach((c, i) => {
+            c.x = L.cups[i][0];
+            c.y = L.cups[i][1];
+            c.g.setAttribute('transform', `translate(${c.x} ${c.y})`);
+        });
+        if (!kettle.dragging) { kettle.x = L.kettle[0]; kettle.y = L.kettle[1]; }
+        placeNote(state.noteT);
+    }
+
+    function placeNote(t) {
+        const c = cups[1];
+        const [dx, dy] = L.note;
+        const e = 1 - Math.pow(1 - t, 3);
+        noteG.setAttribute('transform', `translate(${fx(c.x + dx * 150 * e)} ${fx(c.y + dy * 150 * e)})`);
+        noteG.setAttribute('opacity', t > 0 ? 1 : 0);
+    }
+
+    // ------------------------------------------------------------------
+    // game state
+    // ------------------------------------------------------------------
+
+    const state = {
+        lit: false, heat: 0,
+        pinches: 0, brew: 0,
+        noteT: 0, finale: false, noteShown: false,
+    };
+
+    place();
+
+    function mixRGB(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+    const TEA = [[226, 180, 86], [196, 124, 48], [142, 74, 32]];
+
+    function teaColour() {
+        const target = state.pinches ? TEA[state.pinches - 1] : C.water;
+        const c = mixRGB(C.water, target, state.brew);
+        return `rgb(${c.join(',')})`;
+    }
+
+    function mark(step) { document.querySelector(`.steps [data-step="${step}"]`).classList.add('done'); }
+
+    // ------------------------------------------------------------------
+    // input
+    // ------------------------------------------------------------------
+
+    function toScene(e) {
+        const pt = svg.createSVGPoint();
+        pt.x = e.clientX;
+        pt.y = e.clientY;
+        return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    let drag = null;
+
+    svg.addEventListener('pointerdown', (e) => {
+        if (drag) return;
+        const t = e.target;
+        const p = toScene(e);
+        if (knobG.contains(t)) {
+            state.lit = !state.lit;
+            knobDial.setAttribute('transform', state.lit ? 'rotate(90)' : '');
+            flamesG.setAttribute('opacity', state.lit ? 1 : 0);
+            if (state.lit) mark('fire');
+            return;
+        }
+        if (noteG.contains(t) && state.noteShown) {
+            openInvite();
+            return;
+        }
+        if (kBody.contains(t)) {
+            drag = { kind: 'kettle', ox: p.x - kettle.x, oy: p.y - kettle.y };
+            kettle.dragging = true;
+        } else if (dishG.contains(t)) {
+            if (state.pinches >= 3) return;
+            if (state.brew >= 1 && cups.some((c) => c.level > 0)) return;
+            drag = { kind: 'pinch' };
+            buildPinch(p);
+        } else {
+            return;
+        }
+        main.classList.add('grabbing');
+        svg.setPointerCapture(e.pointerId);
+        drag.id = e.pointerId;
+        move(p);
+    });
+
+    svg.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        move(toScene(e));
+    });
+
+    function move(p) {
+        if (drag.kind === 'kettle') {
+            kettle.x = Math.max(60, Math.min(L.w - 60, p.x - drag.ox));
+            kettle.y = Math.max(60, Math.min(L.h - 60, p.y - drag.oy));
+        } else {
+            drag.x = p.x;
+            drag.y = p.y;
+            pinchG.setAttribute('transform', `translate(${fx(p.x)} ${fx(p.y - 30)})`);
+        }
+    }
+
+    function endDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        main.classList.remove('grabbing');
+        if (drag.kind === 'kettle') {
+            kettle.dragging = false;
+        } else {
+            const overKettle = e.type === 'pointerup' && Math.hypot(drag.x - kettle.x, drag.y - 30 - kettle.y) < R + 20;
+            pinchG.replaceChildren();
+            if (overKettle) {
+                dropLeaves();
+            } else {
+                // put the leaves back in the dish
+                for (const lf of dishLeaves) if (lf.dataset.held) { lf.style.display = ''; delete lf.dataset.held; }
+            }
+        }
+        drag = null;
+    }
+    svg.addEventListener('pointerup', endDrag);
+    svg.addEventListener('pointercancel', endDrag);
+
+    function buildPinch(p) {
+        pinchG.replaceChildren();
+        // take some leaves from the dish
+        let taken = 0;
+        for (const lf of dishLeaves) {
+            if (taken < 4 && lf.style.display !== 'none' && !lf.dataset.held) { lf.dataset.held = '1'; taken++; }
+        }
+        for (const lf of dishLeaves) if (lf.dataset.held) lf.style.display = 'none';
+        const r = rand(500 + state.pinches);
+        for (let i = 0; i < 5; i++) leafShape(pinchG, (r() - 0.5) * 30, (r() - 0.5) * 24, 24 + r() * 8, r() * 360, C.leaf[i % 3]);
+        move(p);
+    }
+
+    function dropLeaves() {
+        for (const lf of dishLeaves) delete lf.dataset.held;
+        state.pinches++;
+        // a pinch arriving resets the steep a little, so the colour deepens smoothly
+        state.brew = Math.min(state.brew, 0.55);
+        const r = rand(900 + state.pinches * 13);
+        for (let i = 0; i < 6; i++) {
+            const a = r() * TAU, d = Math.sqrt(r()) * 70;
+            const lf = leafShape(kLeaves, Math.cos(a) * d, Math.sin(a) * d, 20 + r() * 8, r() * 360, C.leaf[i % 3]);
+            lf.setAttribute('opacity', 0.9);
+        }
+        mark('leaves');
+    }
+
+    // ------------------------------------------------------------------
+    // main loop
+    // ------------------------------------------------------------------
+
+    let last = performance.now();
+    let leafSpin = 0;
+
+    function tick(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        // heat and steep
+        if (state.lit) state.heat = Math.min(1, state.heat + dt / 3.5);
+        if (state.heat >= 1 && state.pinches && state.brew < 1) {
+            state.brew = Math.min(1, state.brew + dt / 6);
+            if (state.brew >= 1) mark('steep');
+        }
+        const tc = teaColour();
+        for (const p of waterPaths) p.setAttribute('stroke', tc);
+        kSteam.setAttribute('opacity', Math.max(0, (state.heat - 0.5) * 2).toFixed(2));
+        kBubbles.setAttribute('opacity', state.lit && state.heat >= 1 ? 0.9 : 0);
+        if (state.heat >= 1 && state.pinches) leafSpin += dt * (state.lit ? 40 : 12);
+        kLeaves.setAttribute('transform', `rotate(${fx(leafSpin)})`);
+        const ws = 0.35 + 0.65 * kettle.water;
+        kWater.setAttribute('transform', `scale(${fx(ws * 100) / 100})`);
+        kWater.setAttribute('opacity', Math.min(1, kettle.water * 8).toFixed(2));
+
+        // pouring
+        let pourInto = null;
+        if (kettle.dragging) {
+            let best = Infinity;
+            for (const c of [...cups, frog]) {
+                const d = Math.hypot(c.x - kettle.x, c.y - kettle.y);
+                if (d > R + 5 && d < R + SPOUT + 85 && d < best) { pourInto = c; best = d; }
+            }
+        }
+        let pouring = false;
+        let targetRot = 0;
+        streamG.replaceChildren();
+        if (pourInto) {
+            targetRot = Math.atan2(pourInto.y - kettle.y, pourInto.x - kettle.x) - Math.PI;
+            // only real, steeped tea pours
+            const brewed = state.pinches && state.brew >= 1;
+            if (pourInto === frog) {
+                // the frog only gets what the cups don't need
+                const needed = cups.reduce((n, c) => n + (1 - c.level) * 0.22, 0);
+                if (brewed && kettle.water > needed + 0.005) {
+                    pouring = true;
+                    kettle.water = Math.max(needed, kettle.water - dt / 4);
+                    frog.wet = Math.min(1, frog.wet + dt / 1.5);
+                    frog.pouredFor += dt;
+                }
+            } else if (brewed && pourInto.level < 1) {
+                pouring = true;
+                if (!pourInto.color) {
+                    pourInto.color = tc;
+                    for (const p of pourInto.teaPaths) p.setAttribute('stroke', tc);
+                }
+                pourInto.level = Math.min(1, pourInto.level + dt / 2.2);
+                kettle.water = Math.max(0, kettle.water - dt / 10);
+            }
+            if (pouring) {
+                const tip = [kettle.x + Math.cos(kettle.rot + Math.PI) * (R + SPOUT - 4), kettle.y + Math.sin(kettle.rot + Math.PI) * (R + SPOUT - 4)];
+                const mid = [(tip[0] + pourInto.x) / 2 + (Math.random() - 0.5) * 6, (tip[1] + pourInto.y) / 2 + (Math.random() - 0.5) * 6];
+                el('path', { d: curve([tip, mid, [pourInto.x, pourInto.y]]), ...ink(tc, 9, 0.95) }, streamG);
+                el('path', { d: curve([tip, mid, [pourInto.x, pourInto.y]]), ...ink('#ffffff', 2, 0.6) }, streamG);
+            }
+        }
+        // the frog darkens when tea is poured over it, and slowly dries
+        const frogPoured = pouring && pourInto === frog;
+        if (!frogPoured) { frog.wet = Math.max(0, frog.wet - dt / 45); frog.pouredFor = 0; }
+        const fc = `rgb(${mixRGB(FROG_DRY, FROG_WET, frog.wet).join(',')})`;
+        for (const p of frog.clay) p.setAttribute('stroke', fc);
+        frog.shine.setAttribute('opacity', Math.min(1, frog.wet * 2).toFixed(2));
+        frog.puddle.setAttribute('opacity', Math.min(1, frog.wet * 1.5).toFixed(2));
+        frog.ribbit.setAttribute('opacity', frogPoured && frog.pouredFor > 0.3 && frog.pouredFor % 1.4 < 0.9 ? 1 : 0);
+
+        // ease rotation the short way round
+        let dr = targetRot - kettle.rot;
+        dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+        kettle.rot += dr * Math.min(1, dt * 10);
+        kettle.lift += ((kettle.dragging ? 1 : 0) - kettle.lift) * Math.min(1, dt * 12);
+
+        // glide home when let go
+        if (!kettle.dragging) {
+            kettle.x += (L.kettle[0] - kettle.x) * Math.min(1, dt * 9);
+            kettle.y += (L.kettle[1] - kettle.y) * Math.min(1, dt * 9);
+        }
+        const s = 1 + kettle.lift * 0.06;
+        kettleG.setAttribute('transform', `translate(${fx(kettle.x)} ${fx(kettle.y)})`);
+        kShadow.setAttribute('transform', `translate(${fx(8 + kettle.lift * 18)} ${fx(10 + kettle.lift * 22)}) scale(${fx(s * 100) / 100})`);
+        kBody.setAttribute('transform', `rotate(${fx((kettle.rot * 180) / Math.PI)}) scale(${fx(s * 100) / 100})`);
+
+        for (const c of cups) {
+            c.fill.setAttribute('transform', `scale(${fx(Math.sqrt(c.level) * 100) / 100})`);
+            c.steam.setAttribute('opacity', c.level >= 1 ? 1 : 0);
+        }
+
+        // finale: both cups poured → the note slides out
+        if (!state.finale && cups.every((c) => c.level >= 1)) {
+            state.finale = true;
+            mark('pour');
+            setTimeout(() => { state.lit = false; flamesG.setAttribute('opacity', 0); knobDial.setAttribute('transform', ''); }, 600);
+            setTimeout(() => { state.noteShown = true; }, 1400);
+        }
+        if (state.noteShown && state.noteT < 1) {
+            state.noteT = Math.min(1, state.noteT + dt / 0.9);
+            placeNote(state.noteT);
+        }
+
+        requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setInterval(() => {
+        if (reduceMotion) return;
+        boilFrame = (boilFrame + 1) % 3;
+        for (const b of boilers) {
+            if (!b.p.isConnected) { boilers.delete(b); continue; }
+            b.p.setAttribute('d', b.variants[boilFrame]);
+        }
+    }, 170);
+
+    addEventListener('resize', () => {
+        const next = innerWidth >= innerHeight ? LAYOUTS.wide : LAYOUTS.tall;
+        if (next !== L) { L = next; place(); }
+    });
+
+    // ------------------------------------------------------------------
+    // the invitation
+    // ------------------------------------------------------------------
+
+    const overlay = document.getElementById('overlay');
+    const grid = document.getElementById('grid');
+    const monthEl = document.getElementById('month');
+    const confirmBtn = document.getElementById('confirm');
+    const extra = document.getElementById('extra');
+    const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    // the tea sesh is in january: this one if we're in it, otherwise the next one
+    const view = new Date(today.getMonth() === 0 ? today.getFullYear() : today.getFullYear() + 1, 0, 1);
+    let picked = null;
+    let time = 'afternoon';
+    document.querySelector('.chip[data-time="afternoon"]').classList.add('sel');
+
+    function openInvite() {
+        mark('letter');
+        overlay.hidden = false;
+        renderCal();
+    }
+
+    overlay.addEventListener('pointerdown', (e) => { if (e.target === overlay) overlay.hidden = true; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') overlay.hidden = true; });
+
+    function renderCal() {
+        monthEl.textContent = `${MONTHS[view.getMonth()]} ${view.getFullYear()}`;
+        grid.replaceChildren();
+        for (const wd of ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su']) {
+            const s = document.createElement('span');
+            s.className = 'wd';
+            s.textContent = wd;
+            grid.appendChild(s);
+        }
+        const lead = (view.getDay() + 6) % 7;
+        for (let i = 0; i < lead; i++) grid.appendChild(document.createElement('span'));
+        const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+        for (let d = 1; d <= days; d++) {
+            const date = new Date(view.getFullYear(), view.getMonth(), d);
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'day';
+            b.textContent = String(d);
+            b.disabled = date < today;
+            if (picked && date.getTime() === picked.getTime()) {
+                b.classList.add('sel');
+                const circle = el('svg', { viewBox: '0 0 100 100' }, b);
+                el('path', { d: loop(rand(d * 31), 50, 50, 44, 38, { over: 0.2, wob: 0.05 }), pathLength: 1, ...ink('#e0533f', 6) }, circle);
+            }
+            b.addEventListener('click', () => { picked = date; renderCal(); updateSend(); });
+            grid.appendChild(b);
+        }
+    }
+
+
+    document.getElementById('times').addEventListener('click', (e) => {
+        const b = e.target.closest('.chip');
+        if (!b) return;
+        time = b.dataset.time;
+        for (const c of document.querySelectorAll('.chip')) c.classList.toggle('sel', c === b);
+        updateSend();
+    });
+
+    const longDate = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).toLowerCase();
+
+    function updateSend() {
+        confirmBtn.disabled = !picked;
+        confirmBtn.textContent = picked ? 'confirm' : 'pick a day first';
+    }
+
+    function answer() {
+        const who = guest;
+        let msg = `yes! let's have tea on ${longDate(picked)}, in the ${time}.`;
+        if (extra.value.trim()) msg += `\n\n${extra.value.trim()}`;
+        msg += `\n\n— ${who}`;
+        return msg;
+    }
+
+
+    // the final page: her answer, written out like a letter
+    function showDone() {
+        const letter = document.getElementById('letter');
+        letter.replaceChildren(...answer().split('\n\n').map((para) => {
+            const p = document.createElement('p');
+            p.textContent = para;
+            return p;
+        }));
+        show('done');
+    }
+
+    // save her answer to the Google Form (a new row in its sheet every time she confirms)
+    const sendBtn = document.getElementById('send');
+    const show = (id) => { for (const sec of ['ask', 'done', 'sent']) document.getElementById(sec).hidden = sec !== id; };
+
+    // save her answer to the Google Form (a new row in its sheet every time it's sent)
+    async function saveAnswer() {
+        const { formAction, formField } = main.dataset;
+        if (!formAction || !formField) return;
+        // Google Forms doesn't let another site read its reply, so only a network failure can be detected
+        await fetch(formAction, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: new URLSearchParams({ [formField]: answer() }),
+            keepalive: true,
+        });
+    }
+
+    confirmBtn.addEventListener('click', () => { if (picked) showDone(); });
+
+    sendBtn.addEventListener('click', async () => {
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'sending…';
+        try {
+            await saveAnswer();
+            show('sent');
+        } catch {
+            sendBtn.textContent = 'hmm, that didn\'t work. try again?';
+            sendBtn.disabled = false;
+            return;
+        }
+        sendBtn.textContent = 'send';
+        sendBtn.disabled = false;
+    });
+
+    document.getElementById('change').addEventListener('click', () => show('ask'));
+</script>
