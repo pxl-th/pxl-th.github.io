@@ -28,7 +28,7 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
 <Layout title="tea?">
     <meta slot="head" name="robots" content="noindex" />
 
-    <main class="tea" data-guest={GUEST_NAME} data-form-action={formAction} data-form-field={formField}>
+    <main class="tea" data-guest={GUEST_NAME} data-host={HOST_NAME} data-form-action={formAction} data-form-field={formField}>
         <svg id="scene" xmlns="http://www.w3.org/2000/svg" aria-label="a tea table seen from above"></svg>
 
         <ol class="steps" aria-label="how to make tea">
@@ -547,6 +547,7 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
     const main = document.querySelector('main.tea');
     const svg = document.getElementById('scene');
     const guest = main.dataset.guest;
+    const host = main.dataset.host;
 
 
     let L = innerWidth >= innerHeight ? LAYOUTS.wide : LAYOUTS.tall;
@@ -710,8 +711,8 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
         const teaPaths = colour(fill, ellipsePoly(0, 0, CUP - 13, CUP - 13), '#c98a3a', { spacing: 5, op: 0.95, cross: true });
         const rimPath = outline(fill, 0, 0, CUP - 13, CUP - 13, '#7a4a1c', 2.5, { op: 0.7 });
         const sm = steam(cg, 0, -30, 18, '#9a8f86');
-        text(cg, 0, 124, i === 0 ? 'mine' : 'yours', { 'font-size': 38, fill: i === 0 ? '#3f5566' : '#c2452f' });
-        if (i === 1) sketch(cg, (r) => loop(r, 0, 114, 58, 26, { wob: 0.06 }), ink('#c2452f', 2.5, 0.7));
+        text(cg, 0, 124, i === 0 ? `${host}'s` : `${guest}'s`, { 'font-size': 38, fill: i === 0 ? '#3f5566' : '#c2452f' });
+        if (i === 1) sketch(cg, (r) => loop(r, 0, 114, 84, 28, { wob: 0.06 }), ink('#c2452f', 2.5, 0.7));
         return { g: cg, fill, teaPaths, rimPath, steam: sm, level: 0, color: null };
     });
 
