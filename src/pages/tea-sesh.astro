@@ -216,8 +216,11 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
         margin: auto;
         width: min(30rem, 100%);
         padding: 1.4rem 1.6rem 1.2rem;
-        font-size: 1.05rem;
-        line-height: 1.4;
+        /* the whole letter is handwritten */
+        font-family: 'Gaegu', cursive;
+        font-size: 1.3rem;
+        font-weight: 700;
+        line-height: 1.3;
         background: #fbf6ea;
         border: 1px solid #e6d8b8;
         border-radius: 22px;
@@ -229,13 +232,15 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
 
     .tea .card :where(button, textarea) {
         font-family: inherit;
+        font-size: inherit;
+        font-weight: inherit;
         color: inherit;
     }
 
     .tea .card p { margin: 0.45rem 0; }
     .tea .card .dear { margin-top: 0; font-family: 'Gaegu', cursive; font-size: 1.9rem; font-weight: 700; color: #aa4646; }
-    .tea .card .label { margin-top: 1rem; font-size: 0.95rem; font-weight: 800; color: #6a7a4a; }
-    .tea .card .small { font-size: 0.9rem; opacity: 0.75; }
+    .tea .card .label { margin-top: 1rem; font-size: 1.3rem; font-weight: 700; color: #6a7a4a; }
+    .tea .card .small { font-size: 1.15rem; opacity: 0.75; }
     .tea .card .center { text-align: center; }
     .tea .card .sig { text-align: right; font-family: 'Gaegu', cursive; font-size: 1.5rem; font-weight: 700; color: #aa4646; }
     .tea .card .hanko {
@@ -357,7 +362,8 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
         width: 100%;
         margin-top: 1rem;
         padding: 0.55rem 0.8rem;
-        font-size: 0.95rem;
+        font-size: 1.25rem;
+        font-weight: 700;
         background: #fff;
         border: 1.5px solid rgba(33, 25, 21, 0.45);
         border-radius: 5px 10px 4px 12px / 10px 4px 12px 5px;
@@ -370,9 +376,9 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
         display: block;
         width: 100%;
         margin-top: 1rem;
-        padding: 0.7rem 1rem;
-        font-size: 1.1rem;
-        font-weight: 800;
+        padding: 0.5rem 1rem 0.55rem;
+        font-size: 1.5rem;
+        font-weight: 700;
         text-align: center;
         color: #fffaf0;
         background: #b05a56;
