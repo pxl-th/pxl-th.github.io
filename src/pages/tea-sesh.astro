@@ -160,14 +160,14 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
 
     /* the steps are a little handwritten note on ruled paper, tucked at a slight angle */
     .tea .steps {
-        --ln: 1.7em;
+        --ln: 1.55em;
         position: absolute;
-        top: 0.9rem;
-        left: 0.9rem;
+        top: 0.6rem;
+        left: 0.6rem;
         margin: 0;
         padding: calc(var(--ln) * 0.5) 1.2em calc(var(--ln) * 0.5) 2.45em;
         font-family: 'Gaegu', cursive;
-        font-size: clamp(1.05rem, 2.5vmin, 1.35rem);
+        font-size: clamp(0.95rem, 2.2vmin, 1.25rem);
         font-weight: 700;
         line-height: var(--ln);
         color: #3a2a22;
@@ -178,12 +178,14 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
             #fbf6ea;
         border: 1.5px solid #211915;
         border-radius: 3px 6px 4px 7px / 6px 3px 7px 4px;
-        box-shadow: 4px 5px 0 rgba(33, 25, 21, 0.35);
+        box-shadow: 3px 4px 0 rgba(33, 25, 21, 0.35);
         transform: rotate(-2deg);
         transform-origin: top left;
         pointer-events: none;
     }
     .tea .steps li { padding-left: 0.35em; }
+    /* on a phone the note is smaller, so it stays clear of the table */
+    @media (max-width: 600px) { .tea .steps { font-size: 0.8rem; } }
     .tea .steps li::marker { color: #aa4646; }
 
     .tea .steps li.done {
