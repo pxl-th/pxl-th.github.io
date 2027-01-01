@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource/gaegu": "^6.0.1",
     "@fontsource/ibm-plex-mono": "^5.2.7",
+    "@fontsource/m-plus-rounded-1c": "^6.0.1",
     "@playcanvas/supersplat-viewer": "^1.28.0",
     "astro": "^4.16.0"
   }
