@@ -590,15 +590,6 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
         return b;
     }
 
-    function text(parent, x, y, str, attrs = {}) {
-        const t = el('text', {
-            x, y, 'text-anchor': 'middle', 'font-family': "'M PLUS Rounded 1c', sans-serif", 'font-weight': 800, 'font-size': 26,
-            fill: LINE, stroke: '#fbf3e0', 'stroke-width': 7, 'stroke-linejoin': 'round', 'paint-order': 'stroke', ...attrs,
-        }, parent);
-        t.textContent = str;
-        return t;
-    }
-
     // A label: a crooked slip of paper written by hand, held to the table with washi tape or a pin.
     // The slip is sized to its text once the handwriting font has loaded.
     const tags = [];
@@ -1045,7 +1036,6 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
         cel(fg, 0, -57, 10, 9, '#e6be5a', { w: 2 });
         el('rect', { x: -3, y: -60, width: 6, height: 6, fill: 'none', stroke: LINE, 'stroke-width': 1.5 }, fg);
         frog.shine = g(fg, { opacity: 0 });
-        frog.ribbit = text(fg, 74, -60, 'ribbit!', { fill: '#5a6e3a', opacity: 0, transform: 'rotate(8 74 -60)' });
         tag(fg, 0, 98, 'tea frog');
     }
 
@@ -1330,7 +1320,6 @@ if (GOOGLE_FORM_PREFILLED_LINK) {
         for (const p of frog.clay) p.setAttribute('fill', fc);
         frog.shine.setAttribute('opacity', Math.min(1, frog.wet * 2).toFixed(2));
         frog.puddle.setAttribute('opacity', Math.min(1, frog.wet * 1.5).toFixed(2));
-        frog.ribbit.setAttribute('opacity', frogPoured && frog.pouredFor > 0.3 && frog.pouredFor % 1.4 < 0.9 ? 1 : 0);
 
         // ease rotation the short way round
         let dr = targetRot - kettle.rot;
